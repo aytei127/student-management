@@ -44,7 +44,7 @@ body:has(#acceptanceView:not([hidden])) #app[inert] #acceptanceView,body:has(#ac
 <form id="acceptanceForm" autocomplete="off">
 <label>שם האב <input id="letterFather" dir="rtl" required maxlength="120"></label>
 <label>שם הבחור <input id="letterStudent" dir="rtl" required maxlength="120"></label>
-<label>Name on envelope <input id="letterRecipient" dir="auto" required maxlength="120"></label>
+<label>Name on envelope (English) <input id="letterRecipient" dir="ltr" placeholder="Mr. First Last" required maxlength="120"></label>
 <label>Street / apartment <textarea id="letterStreet" dir="auto" required maxlength="200"></textarea></label>
 <label>City, state, ZIP <input id="letterCity" dir="auto" maxlength="120"></label>
 <label>תאריך אוטומטי (לוח עברי) <input id="letterDate" dir="rtl" required maxlength="100"></label>
@@ -303,19 +303,30 @@ function validAcceptance(){
     !$('app').inert&&!$('app').hidden&&!$('acceptanceView').hidden&&
     acceptanceId!==null&&canPrintAcceptance(records.find(r=>r.id===acceptanceId))&&schoolForAcceptance(records.find(r=>r.id===acceptanceId))===acceptanceSchoolKey);
 }
+function postalRecipientName(value){
+  const name=String(value??'').trim().replace(/\s+/g,' ').replace(/^(?:(?:Mr|Rabbi|Reb|Dr)\.?(?:\s+|$))+/i,'').trim();
+  if(!/\p{Script=Latin}/u.test(name)||[...name].some(c=>/\p{L}/u.test(c)&&!/\p{Script=Latin}/u.test(c)))return '';
+  return 'Mr. '+name;
+}
+function usablePostalLine(street,city){
+  const lines=[street,city].filter(Boolean).join('\n').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  const last=lines.at(-1)||'';
+  return /[A-Za-z].*(?:\s|,)[A-Z]{2}\s+\d{5}(?:-\d{4})?\s*$/i.test(last);
+}
 function refreshAcceptancePreview(){
   if(!validAcceptance())return false;
   const values=Object.fromEntries(acceptanceFields.map(id=>[id,letterValue(id)]));
   $('outFather').textContent=values.letterFather||'[שם האב]';
   $('outStudent').textContent=values.letterStudent||'[שם הבחור]';
-  $('outAddress').textContent=[values.letterRecipient,values.letterStreet,values.letterCity].filter(Boolean).join('\n');
+  const recipient=postalRecipientName(values.letterRecipient);
+  $('outAddress').textContent=[recipient,values.letterStreet,values.letterCity].filter(Boolean).join('\n');
   $('outDate').textContent=values.letterDate||'[תאריך]';
   $('outYear').textContent=values.letterYear||'[שנת הלימודים]';
-  const fieldsReady=!!(values.letterFather&&values.letterStudent&&values.letterRecipient&&values.letterStreet&&values.letterDate&&values.letterYear);
+  const fieldsReady=!!(values.letterFather&&values.letterStudent&&recipient&&values.letterStreet&&values.letterDate&&values.letterYear);
   const box=$('outAddress');const fits=box.scrollHeight<=box.clientHeight+1;const ready=fieldsReady&&fits;
   $('acceptanceView').classList.toggle('letterReady',ready);
   $('printAcceptance').disabled=!ready;
-  $('letterValidation').textContent=ready?'Review both sides. Print double-sided and test the envelope.':!fieldsReady?'Fill in all required fields before printing.':'The address is too long for the window. Shorten or reformat it before printing.';
+  $('letterValidation').textContent=!recipient?'Enter the father’s English name as spelled for mail; Mr. is added automatically.':!fieldsReady?'Fill in all required fields before printing.':!fits?'The address is too long for the window. Shorten or reformat it before printing.':!usablePostalLine(values.letterStreet,values.letterCity)?'Check the city, state and ZIP before mailing. The address may be incomplete.':'Review both sides. Print double-sided and test the envelope.';
   return ready;
 }
 function openAcceptance(record){
@@ -327,7 +338,8 @@ function openAcceptance(record){
   // The imported student-name and address fields are copied without writing to the database.
   $('letterFather').value=father;
   $('letterStudent').value=String(d['שם תלמיד/ה']??d.StudentFirst??'').trim();
-  $('letterRecipient').value=father;
+  // Father is the original imported English mailing-name field, not the Hebrew letter name.
+  $('letterRecipient').value=postalRecipientName(d.Father);
   $('letterStreet').value=String(d.Text190??'').trim();
   $('letterCity').value=String(d.CityState??'').trim();
   $('letterDate').value=jewishLetterDate();$('letterYear').value=schoolYearDefault;
@@ -337,6 +349,7 @@ function openAcceptance(record){
 $('acceptanceBack').onclick=()=>view('listView');
 $('acceptanceForm').onsubmit=e=>e.preventDefault();
 $('acceptanceForm').addEventListener('input',refreshAcceptancePreview);
+$('letterRecipient').addEventListener('blur',()=>{const normalized=postalRecipientName($('letterRecipient').value);if(normalized)$('letterRecipient').value=normalized;refreshAcceptancePreview()});
 $('printAcceptance').onclick=()=>{
   if(!refreshAcceptancePreview())return;
   window.print();

@@ -60,7 +60,7 @@ body:has(#acceptanceView:not([hidden])) #app[inert] #acceptanceView,body:has(#ac
 <div class="letterGreeting">מע״כ ידידנו הרה״ח המפואר כמוהר״ר <span id="outFather"></span> שליט״א</div>
 <p>אחדשה״ט כראוי וכיאות,</p>
 <p>קבלנו את תופס הרשמה של בנך הב׳ <span id="outStudent"></span> ני״ו לסניף ישיבה קטנה של ישיבתינו הק׳.</p>
-<div class="letterDecision">ואחר שעמד על כור המבחן אצל המנהל שליט״א,<br>ברצונינו להודיע למע״כ אשר בנך הב׳ <span id="outStudentDecision"></span> ני״ו<div class="letterAccepted">נתקבל</div>לשנת <span id="outYear"></span> לתלמיד בישיבתינו הק׳.</div>
+<div class="letterDecision">ואחר שעמד על כור המבחן אצל המנהל שליט״א,<br>ברצונינו להודיע למע״כ אשר בנך ני״ו<div class="letterAccepted">נתקבל</div>לשנת <span id="outYear"></span> לתלמיד בישיבתינו הק׳.</div>
 <p class="letterBlessing">ויהי רצון מלפני אבינו שבשמים שנראה רוב סייעתא דישמיא לגדל תלמידינו לתורה עבודה ויראת שמים על דרך ישראל סבא, ויזכה מע״כ לראות בנים ובני בנים עוסקים בתורה ובמצות.</p>
 <div class="letterSignature">בברכת התורה<br>הנהלת הישיבה קטנה</div>
 </article><div class="letterSideLabel">Side 2 — Window address (reverse)</div><article id="acceptanceBackSheet" lang="en" dir="ltr"><div class="letterAddress" id="outAddress"></div></article></div>
@@ -287,7 +287,7 @@ function setAcceptanceSchool(key){
   $('letterSchoolDedication').style.fontFamily=key==='one'?'Times New Roman, serif':'';
 }
 const acceptanceFields=['letterFather','letterStudent','letterRecipient','letterStreet','letterCity','letterDate','letterYear'];
-const acceptanceOutputs=['outAddress','outDate','outFather','outStudent','outStudentDecision','outYear'];
+const acceptanceOutputs=['outAddress','outDate','outFather','outStudent','outYear'];
 function canPrintAcceptance(r){return ['admin','editor'].includes(role)&&!!schoolForAcceptance(r)}
 function clearAcceptance(){
   acceptanceId=null;acceptanceSchoolKey='';setAcceptanceSchool('');
@@ -308,7 +308,6 @@ function refreshAcceptancePreview(){
   const values=Object.fromEntries(acceptanceFields.map(id=>[id,letterValue(id)]));
   $('outFather').textContent=values.letterFather||'[שם האב]';
   $('outStudent').textContent=values.letterStudent||'[שם הבחור]';
-  $('outStudentDecision').textContent=$('outStudent').textContent;
   $('outAddress').textContent=[values.letterRecipient,values.letterStreet,values.letterCity].filter(Boolean).join('\n');
   $('outDate').textContent=values.letterDate||'[תאריך]';
   $('outYear').textContent=values.letterYear||'[שנת הלימודים]';
